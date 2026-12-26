@@ -1,0 +1,12 @@
+
+apiVersion: 1
+
+providers:
+  - name: "Hotstar Dashboards"
+    orgId: 1
+    folder: "Hotstar Monitoring"
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards
