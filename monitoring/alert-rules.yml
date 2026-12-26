@@ -1,0 +1,39 @@
+
+groups:
+  - name: hotstar-alerts
+    rules:
+
+      # High CPU usage alert
+      - alert: HighCPUUsage
+        expr: |
+          100 - (avg by(instance) (
+            rate(node_cpu_seconds_total{mode="idle"}[5m])
+          ) * 100) > 80
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage is above 80% for 2 minutes."
+
+      # Low available memory alert
+      - alert: LowMemory
+        expr: |
+          node_memory_MemAvailable_bytes /
+          node_memory_MemTotal_bytes * 100 < 20
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low available memory"
+          description: "Available memory is below 20%."
+
+      # Application down alert
+      - alert: HotstarApplicationDown
+        expr: up{job="hotstar-app"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Hotstar application is down"
+          description: "Prometheus cannot scrape the Hotstar application."
