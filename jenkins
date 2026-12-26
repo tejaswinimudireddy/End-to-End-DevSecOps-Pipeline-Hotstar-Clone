@@ -1,0 +1,100 @@
+
+pipeline {
+    agent any
+
+    tools {
+        nodejs 'NodeJS'
+    }
+
+    environment {
+        IMAGE_NAME = 'YOUR_DOCKERHUB_USERNAME/hotstar-clone'
+        IMAGE_TAG = "${BUILD_NUMBER}"
+    }
+
+    stages {
+
+        stage('Git Checkout') {
+            steps {
+                git branch: 'main',
+                    url: 'YOUR_GITHUB_REPOSITORY_URL'
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                sh 'npm install'
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    sh '''
+                    sonar-scanner \
+                    -Dsonar.projectKey=Hotstar \
+                    -Dsonar.projectName=Hotstar
+                    '''
+                }
+            }
+        }
+
+        stage('OWASP Dependency Check') {
+            steps {
+                dependencyCheck additionalArguments: '--scan ./',
+                    odcInstallation: 'DC'
+                dependencyCheckPublisher pattern:
+                    '**/dependency-check-report.xml'
+            }
+        }
+
+        stage('Trivy Filesystem Scan') {
+            steps {
+                sh 'trivy fs .'
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                sh 'docker build -t $IMAGE_NAME:$IMAGE_TAG .'
+            }
+        }
+
+        stage('Docker Image Scan') {
+            steps {
+                sh 'trivy image $IMAGE_NAME:$IMAGE_TAG'
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                withDockerRegistry(
+                    credentialsId: 'dockerhub-credentials',
+                    toolName: 'docker'
+                ) {
+                    sh 'docker push $IMAGE_NAME:$IMAGE_TAG'
+                }
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                sh '''
+                kubectl apply -f kubernetes/deployment.yaml
+                kubectl apply -f kubernetes/service.yaml
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Hotstar application pipeline completed successfully!'
+        }
+        failure {
+            echo 'Pipeline failed. Please check the Jenkins console output.'
+        }
+        always {
+            echo 'Jenkins pipeline execution completed.'
+        }
+    }
+}
