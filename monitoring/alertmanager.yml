@@ -1,0 +1,16 @@
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: "hotstar-notifications"
+  group_by:
+    - alertname
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 1h
+
+receivers:
+  - name: "hotstar-notifications"
+    # Add an email or other notification integration here
+    # after configuring its credentials securely.
