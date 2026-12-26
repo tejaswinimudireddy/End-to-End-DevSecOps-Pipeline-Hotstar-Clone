@@ -28,3 +28,12 @@ services:
 networks:
   monitoring:
     driver: bridge
+alertmanager:
+  image: prom/alertmanager:latest
+  container_name: hotstar-alertmanager
+  ports:
+    - "9093:9093"
+  volumes:
+    - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml
+  networks:
+    - monitoring
